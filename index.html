@@ -581,8 +581,8 @@
                         <input type="text" id="ch-referer" placeholder="https://...">
                     </div>
                     <div class="form-group">
-                        <label>Origin</label>
-                        <input type="text" id="ch-origin" placeholder="https://...">
+                        <label>X-Flow-Origin</label>
+                        <input type="text" id="ch-origin" placeholder="AndroidTV-OTT">
                     </div>
                     <div class="form-group">
                         <label>User Agent (User-Agent)</label>
@@ -1366,9 +1366,13 @@
         document.getElementById('ch-events-option').value = ch['CH-events'] || (isEventCategory ? 'yes' : 'no');
         document.getElementById('ch-url').value = ch.url || '';
         document.getElementById('ch-url2').value = ch.url2 || '';
-        document.getElementById('ch-referer').value = ch.Referer || '';
-        document.getElementById('ch-origin').value = ch.Origin || '';
-        document.getElementById('ch-user').value = ch['User-Agent'] || '';
+        const ref = (ch.headers && ch.headers.Referer) || ch.Referer || '';
+        const orig = (ch.headers && (ch.headers['X-Flow-Origin'] || ch.headers.Origin)) || ch['X-Flow-Origin'] || ch.Origin || '';
+        const ua = (ch.headers && ch.headers['User-Agent']) || ch['User-Agent'] || '';
+
+        document.getElementById('ch-referer').value = ref;
+        document.getElementById('ch-origin').value = orig;
+        document.getElementById('ch-user').value = ua;
         document.getElementById('ch-type').value = ch.type || 'CLEARKEY';
         document.getElementById('ch-drm1').value = ch.drm_license_uri || '';
         document.getElementById('ch-drm2').value = ch.drm_license_uri2 || '';
@@ -1421,6 +1425,15 @@
         const eventoVal = isEventCat ? document.getElementById('ch-evento-type').value : 'no';
         const eventsOption = isEventCat ? document.getElementById('ch-events-option').value : 'no';
 
+        const referer = document.getElementById('ch-referer').value.trim();
+        const origin = document.getElementById('ch-origin').value.trim();
+        const userAgent = document.getElementById('ch-user').value.trim();
+
+        const headersObj = {};
+        if (origin) headersObj["X-Flow-Origin"] = origin;
+        if (referer) headersObj["Referer"] = referer;
+        if (userAgent) headersObj["User-Agent"] = userAgent;
+
         const ch = {
             ...existingCh,
             name: document.getElementById('ch-name').value.trim(),
@@ -1431,15 +1444,16 @@
             NSFW: document.getElementById('ch-nsfw').value,
             url: url,
             url2: document.getElementById('ch-url2').value.trim(),
-            Referer: document.getElementById('ch-referer').value.trim(),
-            Origin: document.getElementById('ch-origin').value.trim(),
-            'User-Agent': document.getElementById('ch-user').value.trim(),
+            headers: Object.keys(headersObj).length > 0 ? headersObj : undefined,
             type: document.getElementById('ch-type').value,
             drm_license_uri: document.getElementById('ch-drm1').value.trim(),
             drm_license_uri2: document.getElementById('ch-drm2').value.trim(),
             epg_id: document.getElementById('ch-epg-id').value.trim(),
             epg_url: document.getElementById('ch-epg-url').value.trim()
         };
+        delete ch.Referer;
+        delete ch.Origin;
+        delete ch['User-Agent'];
 
         if (isEventCat) {
             if (eventsOption === 'none') {
