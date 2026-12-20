@@ -1088,7 +1088,6 @@
             const isSelected = selectedChannels.some(s => s.catIdx === ch.catIdx && s.chIdx === ch.chIdx);
             const isInactive = String(ch.status) === 'false';
             card.className = 'channel-card' +
-                             (currentCategoryIndex < 0 ? ' no-drag' : '') +
                              (isSelected ? ' selected' : '') +
                              (isInactive ? ' inactive' : '');
 
@@ -1112,17 +1111,26 @@
             list._sortable = new Sortable(list, {
                 animation: 150,
                 ghostClass: 'sortable-ghost',
-                filter: '.channel-checkbox',
+                filter: '.channel-checkbox, .btn-icon',
+                preventOnFilter: false,
                 onEnd: (evt) => {
-                    if (currentCategoryIndex < 0) return;
-                    const chs = catalogo[currentCategoryIndex].items;
-                    const movedItem = chs.splice(evt.oldIndex, 1)[0];
-                    chs.splice(evt.newIndex, 0, movedItem);
+                    const movedChan = channelsToRender[evt.oldIndex];
+                    if (!movedChan) return;
+                    const catIdx = movedChan.catIdx;
+                    const targetChan = channelsToRender[evt.newIndex];
+                    if (!targetChan) return;
+
+                    const chs = catalogo[catIdx].items;
+                    const item = chs.splice(movedChan.chIdx, 1)[0];
+                    const newRealIdx = chs.findIndex(c => c.canal === targetChan.canal && c.name === targetChan.name);
+                    chs.splice(newRealIdx >= 0 ? newRealIdx : evt.newIndex, 0, item);
+
                     renderChannels(document.getElementById('channel-search').value);
+                    updateStats();
                 }
             });
         }
-        list._sortable.option("disabled", currentCategoryIndex < 0);
+        list._sortable.option("disabled", false);
         updateStats();
     }
 
