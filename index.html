@@ -845,44 +845,53 @@
         }
     }
 
+    function normalizeChannelHeaders(ch) {
+        if (ch.url && ch.url.startsWith("https://flow-cdn-gcp.app.flow.com.ar/")) {
+            ch.flow = "yes";
+        } else {
+            delete ch.flow;
+        }
+
+        const headersObj = ch.headers || {};
+        if (ch["X-Flow-Origin"]) { headersObj["X-Flow-Origin"] = ch["X-Flow-Origin"]; delete ch["X-Flow-Origin"]; }
+        if (ch.Origin) { headersObj["X-Flow-Origin"] = ch.Origin; delete ch.Origin; }
+        if (ch.Referer) { headersObj["Referer"] = ch.Referer; delete ch.Referer; }
+        if (ch['User-Agent']) { headersObj["User-Agent"] = ch['User-Agent']; delete ch['User-Agent']; }
+
+        if ((headersObj["X-Flow-Origin"] || headersObj.Referer || ch.flow === "yes") && !headersObj["X-Flow-Origin"]) {
+            headersObj["X-Flow-Origin"] = "AndroidTV-OTT";
+        }
+
+        if (Object.keys(headersObj).length > 0) {
+            ch.headers = headersObj;
+        } else {
+            delete ch.headers;
+        }
+
+        delete ch.canal;
+        return ch;
+    }
+
     async function saveData() {
-        // Limpieza profunda antes de guardar
         const dataToSave = JSON.parse(JSON.stringify(catalogo));
 
-        // FASE ORDENACIÓN (v87): Definir el orden estricto de las llaves solicitado
         const keyOrder = [
             "name", "epg_id", "info", "CH-events", "flow", "NSFW", "status", "url", "url2",
-            "type", "drm_license_uri", "drm_license_uri2", "X-Flow-Origin", "Origin", "Referer", "User-Agent", "icono"
+            "type", "drm_license_uri", "drm_license_uri2", "headers", "icono"
         ];
 
         dataToSave.forEach(cat => {
             if (cat.items) {
                 cat.items = cat.items.map(ch => {
-                    // FASE REPARACIÓN (v86): Auto-detección masiva de canales Flow (Modo Estricto)
-                    if (ch.url && ch.url.startsWith("https://flow-cdn-gcp.app.flow.com.ar/")) {
-                        ch.flow = "yes";
-                    } else {
-                        delete ch.flow; // Eliminar si la URL no corresponde
-                    }
+                    normalizeChannelHeaders(ch);
 
-                    if (ch.Origin || ch.Referer || ch.flow === "yes") {
-                        ch["X-Flow-Origin"] = "AndroidTV-OTT";
-                    }
-
-                    // Eliminar 'canal' y campos vacíos
-                    delete ch.canal;
-
-                    // Crear un nuevo objeto con las llaves en el orden correcto
                     const orderedCh = {};
-
-                    // 1. Insertar llaves en el orden solicitado si existen
                     keyOrder.forEach(key => {
                         if (ch[key] !== "" && ch[key] !== null && ch[key] !== undefined) {
                             orderedCh[key] = ch[key];
                         }
                     });
 
-                    // 2. Insertar cualquier otra llave que no esté en la lista de orden (ej: url2, drm2, etc.)
                     Object.keys(ch).forEach(key => {
                         if (!keyOrder.includes(key) && ch[key] !== "" && ch[key] !== null && ch[key] !== undefined) {
                             orderedCh[key] = ch[key];
@@ -904,7 +913,7 @@
         dataToBackup.forEach(cat => {
             if (cat.items) {
                 cat.items.forEach(ch => {
-                    delete ch.canal;
+                    normalizeChannelHeaders(ch);
                     Object.keys(ch).forEach(key => {
                         if (ch[key] === "" || ch[key] === null || ch[key] === undefined) {
                             delete ch[key];
