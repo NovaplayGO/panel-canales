@@ -846,20 +846,25 @@
     }
 
     function normalizeChannelHeaders(ch) {
-        if (ch.url && ch.url.startsWith("https://flow-cdn-gcp.app.flow.com.ar/")) {
+        if (ch.url && (ch.url.includes("flow.com") || ch.url.includes("cvattv.com"))) {
             ch.flow = "yes";
-        } else {
-            delete ch.flow;
         }
 
         const headersObj = ch.headers || {};
-        if (ch["X-Flow-Origin"]) { headersObj["X-Flow-Origin"] = ch["X-Flow-Origin"]; delete ch["X-Flow-Origin"]; }
-        if (ch.Origin) { headersObj["X-Flow-Origin"] = ch.Origin; delete ch.Origin; }
-        if (ch.Referer) { headersObj["Referer"] = ch.Referer; delete ch.Referer; }
-        if (ch['User-Agent']) { headersObj["User-Agent"] = ch['User-Agent']; delete ch['User-Agent']; }
 
-        if ((headersObj["X-Flow-Origin"] || headersObj.Referer || ch.flow === "yes") && !headersObj["X-Flow-Origin"]) {
+        if (ch.Origin) delete ch.Origin;
+        if (ch.Referer) delete ch.Referer;
+        if (ch['User-Agent']) delete ch['User-Agent'];
+        if (ch['X-Flow-Origin']) delete ch['X-Flow-Origin'];
+
+        if (ch.url && (ch.url.includes("flow.com") || ch.url.includes("cvattv.com") || ch.flow === "yes")) {
             headersObj["X-Flow-Origin"] = "AndroidTV-OTT";
+            if (!headersObj["Referer"]) {
+                headersObj["Referer"] = ch.url.includes(".com.py") ? "https://portal.app.flow.com.py/" : "https://portal.app.flow.com.ar/";
+            }
+            if (!headersObj["User-Agent"]) {
+                headersObj["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36";
+            }
         }
 
         if (Object.keys(headersObj).length > 0) {
