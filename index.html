@@ -864,12 +864,16 @@
 
         if (ch.url && (ch.url.includes("flow.com") || ch.url.includes("cvattv.com") || ch.flow === "yes")) {
             headersObj["X-Flow-Origin"] = "AndroidTV-OTT";
+            delete headersObj["Origin"]; // X-Flow-Origin exclusivo para Flow/Personal
             if (!headersObj["Referer"]) {
                 headersObj["Referer"] = ch.url.includes(".com.py") ? "https://portal.app.flow.com.py/" : "https://portal.app.flow.com.ar/";
             }
             if (!headersObj["User-Agent"]) {
                 headersObj["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36";
             }
+        } else {
+            // Para todo lo demás (no Flow/Personal), usar Origin
+            delete headersObj["X-Flow-Origin"];
         }
 
         if (Object.keys(headersObj).length > 0) {
