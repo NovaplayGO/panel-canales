@@ -1391,10 +1391,20 @@
         document.getElementById('ch-events-option').value = ch['CH-events'] || (isEventCategory ? 'yes' : 'no');
         document.getElementById('ch-url').value = ch.url || '';
         document.getElementById('ch-url2').value = ch.url2 || '';
-        const ref = (ch.headers && ch.headers.Referer) || ch.Referer || '';
-        const flowOrig = (ch.headers && ch.headers['X-Flow-Origin']) || ch['X-Flow-Origin'] || '';
-        const commonOrig = (ch.headers && ch.headers.Origin) || ch.Origin || '';
-        const ua = (ch.headers && ch.headers['User-Agent']) || ch['User-Agent'] || '';
+        const headers = ch.headers || {};
+        const getHeader = (key) => {
+            const lKey = key.toLowerCase();
+            for (let k in headers) {
+                if (k.toLowerCase() === lKey) return headers[k];
+            }
+            if (ch[key]) return ch[key];
+            return '';
+        };
+
+        const ref = getHeader('Referer');
+        const flowOrig = getHeader('X-Flow-Origin');
+        const commonOrig = getHeader('Origin');
+        const ua = getHeader('User-Agent') || getHeader('UserAgent') || getHeader('user-agent');
 
         document.getElementById('ch-referer').value = ref;
         document.getElementById('ch-origin').value = flowOrig;
