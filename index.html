@@ -170,6 +170,7 @@
         .form-section h4 { color: var(--primary); margin-bottom: 15px; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; font-weight: 900; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
         .form-group { margin-bottom: 15px; }
         label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 900; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
         input, select, textarea { width: 100%; padding: 14px 18px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: #fff; font-size: 14px; transition: 0.2s; font-family: inherit; }
@@ -282,7 +283,7 @@
 
             .modal { width: 95%; border-radius: 20px; }
             .modal-body { padding: 20px; }
-            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -575,7 +576,7 @@
 
             <div class="form-section">
                 <h4>Configuración Avanzada</h4>
-                <div class="grid-3">
+                <div class="grid-4">
                     <div class="form-group">
                         <label>Referer</label>
                         <input type="text" id="ch-referer" placeholder="https://...">
@@ -585,7 +586,11 @@
                         <input type="text" id="ch-origin" placeholder="AndroidTV-OTT">
                     </div>
                     <div class="form-group">
-                        <label>User Agent (User-Agent)</label>
+                        <label>Origin (Común)</label>
+                        <input type="text" id="ch-common-origin" placeholder="https://portal.app.flow.com.ar">
+                    </div>
+                    <div class="form-group">
+                        <label>User Agent</label>
                         <input type="text" id="ch-user" placeholder="Mozilla/5.0...">
                     </div>
                 </div>
@@ -1413,11 +1418,13 @@
         document.getElementById('ch-url').value = ch.url || '';
         document.getElementById('ch-url2').value = ch.url2 || '';
         const ref = (ch.headers && ch.headers.Referer) || ch.Referer || '';
-        const orig = (ch.headers && (ch.headers['X-Flow-Origin'] || ch.headers.Origin)) || ch['X-Flow-Origin'] || ch.Origin || '';
+        const flowOrig = (ch.headers && ch.headers['X-Flow-Origin']) || ch['X-Flow-Origin'] || '';
+        const commonOrig = (ch.headers && ch.headers.Origin) || ch.Origin || '';
         const ua = (ch.headers && ch.headers['User-Agent']) || ch['User-Agent'] || '';
 
         document.getElementById('ch-referer').value = ref;
-        document.getElementById('ch-origin').value = orig;
+        document.getElementById('ch-origin').value = flowOrig;
+        document.getElementById('ch-common-origin').value = commonOrig;
         document.getElementById('ch-user').value = ua;
         document.getElementById('ch-type').value = ch.type || 'CLEARKEY';
         document.getElementById('ch-drm1').value = ch.drm_license_uri || '';
@@ -1472,13 +1479,15 @@
         const eventsOption = isEventCat ? document.getElementById('ch-events-option').value : 'no';
 
         const referer = document.getElementById('ch-referer').value.trim();
-        const origin = document.getElementById('ch-origin').value.trim();
+        const flowOrigin = document.getElementById('ch-origin').value.trim();
+        const commonOrigin = document.getElementById('ch-common-origin').value.trim();
         const userAgent = document.getElementById('ch-user').value.trim();
 
-        const headersObj = {};
-        if (origin) headersObj["X-Flow-Origin"] = origin;
-        if (referer) headersObj["Referer"] = referer;
-        if (userAgent) headersObj["User-Agent"] = userAgent;
+        const headersObj = existingCh.headers ? { ...existingCh.headers } : {};
+        if (flowOrigin) headersObj["X-Flow-Origin"] = flowOrigin; else delete headersObj["X-Flow-Origin"];
+        if (commonOrigin) headersObj["Origin"] = commonOrigin; else delete headersObj["Origin"];
+        if (referer) headersObj["Referer"] = referer; else delete headersObj["Referer"];
+        if (userAgent) headersObj["User-Agent"] = userAgent; else delete headersObj["User-Agent"];
 
         const ch = {
             ...existingCh,
