@@ -864,7 +864,7 @@
 
         if (ch.url && (ch.url.includes("flow.com") || ch.url.includes("cvattv.com") || ch.flow === "yes")) {
             headersObj["X-Flow-Origin"] = "AndroidTV-OTT";
-            delete headersObj["Origin"]; // X-Flow-Origin exclusivo para Flow/Personal
+            delete headersObj["Origin"];
             if (!headersObj["Referer"]) {
                 headersObj["Referer"] = ch.url.includes(".com.py") ? "https://portal.app.flow.com.py/" : "https://portal.app.flow.com.ar/";
             }
@@ -872,8 +872,10 @@
                 headersObj["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36";
             }
         } else {
-            // Para todo lo demás (no Flow/Personal), usar Origin
             delete headersObj["X-Flow-Origin"];
+            if (headersObj["Referer"] && !headersObj["Origin"]) {
+                headersObj["Origin"] = headersObj["Referer"];
+            }
         }
 
         if (Object.keys(headersObj).length > 0) {
@@ -1471,10 +1473,24 @@
         const commonOrigin = document.getElementById('ch-common-origin').value.trim();
         const userAgent = document.getElementById('ch-user').value.trim();
 
+        const isFlowChannel = url.includes("flow.com") || url.includes("cvattv.com") || referer.includes("flow.com") || referer.includes("cvattv.com");
         const headersObj = existingCh.headers ? { ...existingCh.headers } : {};
-        if (flowOrigin) headersObj["X-Flow-Origin"] = flowOrigin; else delete headersObj["X-Flow-Origin"];
-        if (commonOrigin) headersObj["Origin"] = commonOrigin; else delete headersObj["Origin"];
-        if (referer) headersObj["Referer"] = referer; else delete headersObj["Referer"];
+
+        if (isFlowChannel) {
+            headersObj["X-Flow-Origin"] = flowOrigin || "AndroidTV-OTT";
+            delete headersObj["Origin"];
+            if (referer) headersObj["Referer"] = referer;
+        } else {
+            delete headersObj["X-Flow-Origin"];
+            if (referer) {
+                headersObj["Referer"] = referer;
+                headersObj["Origin"] = commonOrigin || referer;
+            } else if (commonOrigin) {
+                headersObj["Origin"] = commonOrigin;
+            } else {
+                delete headersObj["Origin"];
+            }
+        }
         if (userAgent) headersObj["User-Agent"] = userAgent; else delete headersObj["User-Agent"];
 
         const ch = {
