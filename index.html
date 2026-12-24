@@ -1114,17 +1114,41 @@
                 filter: '.channel-checkbox, .btn-icon',
                 preventOnFilter: false,
                 onEnd: (evt) => {
+                    if (evt.oldIndex === evt.newIndex) return;
+
                     const movedChan = channelsToRender[evt.oldIndex];
-                    if (!movedChan) return;
-                    const catIdx = movedChan.catIdx;
                     const targetChan = channelsToRender[evt.newIndex];
-                    if (!targetChan) return;
+                    if (!movedChan || !targetChan) return;
 
-                    const chs = catalogo[catIdx].items;
-                    const item = chs.splice(movedChan.chIdx, 1)[0];
-                    const newRealIdx = chs.findIndex(c => c.canal === targetChan.canal && c.name === targetChan.name);
-                    chs.splice(newRealIdx >= 0 ? newRealIdx : evt.newIndex, 0, item);
+                    const sourceCatIdx = movedChan.catIdx;
+                    const targetCatIdx = targetChan.catIdx;
 
+                    const sourceItems = catalogo[sourceCatIdx].items;
+                    const targetItems = catalogo[targetCatIdx].items;
+
+                    // 1. Encontrar el índice real del canal en su categoría de origen
+                    const realSourceIdx = sourceItems.findIndex(c => c.canal === movedChan.canal && c.name === movedChan.name && c.url === movedChan.url);
+                    if (realSourceIdx === -1) return;
+
+                    // 2. Extraer el canal de la categoría de origen
+                    const [item] = sourceItems.splice(realSourceIdx, 1);
+
+                    // 3. Encontrar el índice real de destino en la categoría objetivo
+                    let realTargetIdx = targetItems.findIndex(c => c.canal === targetChan.canal && c.name === targetChan.name && c.url === targetChan.url);
+
+                    if (realTargetIdx === -1) {
+                        realTargetIdx = targetItems.length;
+                    }
+
+                    // 4. Si cambió de categoría, actualizar categoryTitle
+                    if (sourceCatIdx !== targetCatIdx) {
+                        item.categoryTitle = catalogo[targetCatIdx].title;
+                    }
+
+                    // 5. Insertar en la posición de destino
+                    targetItems.splice(realTargetIdx, 0, item);
+
+                    // 6. Volver a renderizar y actualizar estadísticas
                     renderChannels(document.getElementById('channel-search').value);
                     updateStats();
                 }
